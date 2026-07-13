@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatLogger — Premium CLI Chat Session Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    <!-- Marked (Markdown Parser) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- AnsiUp (ANSI to HTML Converter) -->
+    <script src="https://cdn.jsdelivr.net/npm/ansi_up@5.1.0/lib/ansi_up.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #080911;
+            --bg-secondary: #0f111e;
+            --bg-tertiary: #171a2e;
+            --glass-bg: rgba(15, 17, 30, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-border-hover: rgba(99, 102, 241, 0.3);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --color-indigo: #6366f1;
+            --color-violet: #8b5cf6;
+            --color-purple: #a855f7;
+            --color-emerald: #10b981;
+            --color-amber: #f59e0b;
+            --color-rose: #f43f5e;
+            
+            --gradient-accent: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+            --shadow-glow: 0 0 25px rgba(99, 102, 241, 0.15);
+            --shadow-glow-strong: 0 0 35px rgba(139, 92, 246, 0.3);
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            position: relative;
+        }
+
+        /* Ambient Background Glows */
+        .ambient-glow-1 {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%);
+            top: -100px;
+            left: -100px;
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(50px);
+        }
+
+        .ambient-glow-2 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, rgba(0,0,0,0) 70%);
+            bottom: -150px;
+            right: -100px;
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(60px);
+        }
+
+        /* Main Container Layout */
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            position: relative;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 380px;
+            height: 100%;
+            background: var(--glass-bg);
+            border-right: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-container {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--gradient-accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .logo-container i {
+            color: white;
+        }
+
+        .logo-text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(to right, #ffffff, #c7d2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .search-container {
+            padding: 16px 24px;
+            position: relative;
+        }
+
+        .search-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            transition: var(--transition-smooth);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--color-indigo);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        /* Sessions List Scroll Area */
+        .sessions-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 24px 16px;
+        }
+
+        /* Custom Scrollbar for list and code */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .session-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .session-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient-accent);
+            opacity: 0;
+            transition: var(--transition-smooth);
+        }
+
+        .session-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--glass-border-hover);
+            transform: translateY(-2px);
+        }
+
+        .session-card.active {
+            background: rgba(99, 102, 241, 0.06);
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.08);
+        }
+
+        .session-card.active::before {
+            opacity: 1;
+        }
+
+        .session-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .session-tool-badge {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .session-tool-badge.claude {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-amber);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+        .session-tool-badge.gemini {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        .session-tool-badge.agy {
+            background: rgba(168, 85, 247, 0.15);
+            color: var(--color-purple);
+            border-color: rgba(168, 85, 247, 0.2);
+        }
+
+        .session-date {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .session-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1.4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .session-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .session-duration {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-dot.completed { background-color: var(--color-emerald); }
+        .status-dot.running { background-color: var(--color-amber); animation: pulse 1.5s infinite; }
+        .status-dot.failed { background-color: var(--color-rose); }
+
+        @keyframes pulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+
+        /* Detail View Area */
+        .detail-view {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* Header block */
+        .detail-header {
+            padding: 24px 40px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(15, 17, 30, 0.4);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 70%;
+        }
+
+        .detail-title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .detail-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .detail-command-line {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 4px;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .copy-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .detail-stats-row {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            align-items: center;
+            margin-top: 4px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Action Controls */
+        .detail-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+        }
+
+        .btn-danger {
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--color-rose);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: var(--color-rose);
+            color: white;
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.3);
+        }
+
+        /* Toggle tabs for View Mode */
+        .tabs-container {
+            display: flex;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 3px;
+        }
+
+        .tab {
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 6px;
+            background: none;
+            color: var(--text-secondary);
+            border: none;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tab.active {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Content Container Scroll area */
+        .detail-content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            position: relative;
+        }
+
+        /* Markdown rendering container styling */
+        .markdown-view-pane {
+            max-width: 900px;
+            margin: 0 auto;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .markdown-view-pane h1, .markdown-view-pane h2, .markdown-view-pane h3 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-primary);
+            margin-top: 1.5em;
+            margin-bottom: 0.6em;
+            font-weight: 700;
+        }
+
+        .markdown-view-pane h1 { font-size: 28px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; }
+        .markdown-view-pane h2 { font-size: 22px; }
+        .markdown-view-pane h3 { font-size: 18px; }
+
+        .markdown-view-pane p {
+            margin-bottom: 1.2em;
+            color: #cbd5e1;
+        }
+
+        .markdown-view-pane strong {
+            color: white;
+            font-weight: 600;
+        }
+
+        .markdown-view-pane a {
+            color: var(--color-indigo);
+            text-decoration: none;
+        }
+        .markdown-view-pane a:hover {
+            text-decoration: underline;
+        }
+
+        .markdown-view-pane ul, .markdown-view-pane ol {
+            margin-bottom: 1.2em;
+            padding-left: 24px;
+            color: #cbd5e1;
+        }
+
+        .markdown-view-pane li {
+            margin-bottom: 0.4em;
+        }
+
+        .markdown-view-pane code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #f1f5f9;
+        }
+
+        .markdown-view-pane pre {
+            background: rgba(10, 11, 20, 0.8) !important;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 1.5em;
+            overflow-x: auto;
+        }
+
+        .markdown-view-pane pre code {
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+
+        .markdown-view-pane blockquote {
+            border-left: 4px solid var(--color-indigo);
+            background: rgba(99, 102, 241, 0.04);
+            padding: 12px 20px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5em;
+            font-style: italic;
+            color: #94a3b8;
+        }
+
+        /* Terminal styling */
+        .terminal-view-pane {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #04050a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), var(--shadow-glow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            background: #11131e;
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .terminal-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .term-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .term-dot.close { background: #ef4444; }
+        .term-dot.minimize { background: #eab308; }
+        .term-dot.expand { background: #22c55e; }
+
+        .terminal-tab-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .terminal-body {
+            padding: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #f1f5f9;
+            min-height: 500px;
+            max-height: 700px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background-color: #04050a;
+        }
+
+        /* Empty state styling */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+            gap: 16px;
+        }
+
+        .empty-state i {
+            color: var(--color-indigo);
+            opacity: 0.6;
+        }
+
+        .empty-state h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .empty-state p {
+            max-width: 400px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* Replay Player Controls overlay inside terminal header */
+        .replay-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .replay-btn {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition-smooth);
+        }
+
+        .replay-btn:hover {
+            background: var(--color-indigo);
+            color: white;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+        }
+
+        .replay-btn.active {
+            background: var(--color-rose);
+            border-color: rgba(244, 63, 94, 0.4);
+            color: white;
+        }
+        
+        .speed-select {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            border-radius: 4px;
+            font-size: 11px;
+            padding: 2px 6px;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow-1"></div>
+    <div class="ambient-glow-2"></div>
+
+    <div class="app-container" id="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <i data-lucide="terminal"></i>
+                </div>
+                <div class="logo-text">ChatLogger</div>
+            </div>
+
+            <div class="search-container">
+                <div class="search-wrapper">
+                    <i data-lucide="search" class="search-icon" style="width: 18px; height: 18px;"></i>
+                    <input type="text" class="search-input" id="search-bar" placeholder="Search sessions or content..." oninput="handleSearch()">
+                </div>
+            </div>
+
+            <!-- Scrollable list of recorded chats -->
+            <div class="sessions-list-container" id="sessions-list">
+                <!-- Session cards will be populated dynamically -->
+            </div>
+        </aside>
+
+        <!-- Main Detail view -->
+        <main class="detail-view">
+            <!-- Header metadata of active session -->
+            <div class="detail-header" id="detail-header" style="display: none;">
+                <div class="detail-meta">
+                    <div class="detail-title-row">
+                        <h2 class="detail-title" id="sess-title"></h2>
+                    </div>
+                    <div class="detail-stats-row">
+                        <div class="stat-item">
+                            <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+                            <span id="sess-date"></span>
+                        </div>
+                        <div class="stat-item">
+                            <i data-lucide="clock" style="width: 14px; height: 14px;"></i>
+                            <span id="sess-duration"></span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="status-dot" id="sess-status-dot"></span>
+                            <span id="sess-status-text" style="font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;"></span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        <div class="detail-command-line">
+                            <span style="color: var(--text-muted); font-size: 11px;">$</span>
+                            <span id="sess-cmd"></span>
+                            <button class="copy-btn" title="Copy command" onclick="copyCommand()">
+                                <i data-lucide="copy" style="width: 13px; height: 13px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-actions">
+                    <div class="tabs-container">
+                        <button class="tab active" id="tab-clean" onclick="setViewMode('clean')">
+                            <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i> Clean View
+                        </button>
+                        <button class="tab" id="tab-terminal" onclick="setViewMode('terminal')">
+                            <i data-lucide="terminal" style="width: 14px; height: 14px;"></i> Terminal View
+                        </button>
+                    </div>
+
+                    <button class="btn btn-danger" onclick="confirmDelete()">
+                        <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i> Delete
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Panel -->
+            <div class="detail-content-area" id="content-container">
+                <!-- Welcome/Empty State -->
+                <div class="empty-state" id="empty-state">
+                    <div class="logo-container" style="width: 64px; height: 64px; border-radius: 18px; margin-bottom: 8px;">
+                        <i data-lucide="message-square" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <h3>Your Chat Archives</h3>
+                    <p>Select a recorded session from the sidebar to inspect clean conversational transcripts, run terminal speed-replays, or search past logs.</p>
+                </div>
+
+                <!-- Markdown Content View -->
+                <div class="markdown-view-pane" id="markdown-pane" style="display: none;">
+                    <!-- Rendered markdown goes here -->
+                </div>
+
+                <!-- Terminal View with ANSI rendering -->
+                <div class="terminal-view-pane" id="terminal-pane" style="display: none;">
+                    <div class="terminal-header">
+                        <div class="terminal-buttons">
+                            <div class="term-dot close"></div>
+                            <div class="term-dot minimize"></div>
+                            <div class="term-dot expand"></div>
+                        </div>
+                        <div class="terminal-tab-title" id="term-title">tty-session</div>
+                        <div class="replay-controls">
+                            <button class="replay-btn" id="replay-trigger" onclick="toggleReplay()">
+                                <i data-lucide="play" style="width: 13px; height: 13px;"></i> Replay Live
+                            </button>
+                            <select class="speed-select" id="replay-speed">
+                                <option value="1">1x Speed</option>
+                                <option value="2" selected>2x Speed</option>
+                                <option value="5">5x Speed</option>
+                                <option value="10">10x Speed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="terminal-body" id="terminal-body"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let sessions = [];
+        let activeSession = null;
+        let activeEvents = [];
+        let viewMode = 'clean'; // 'clean' or 'terminal'
+        let replayTimer = null;
+        let isReplaying = false;
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSessions();
+            lucide.createIcons();
+        });
+
+        // Fetch all sessions
+        async function fetchSessions(search = '') {
+            try {
+                let url = '/api/sessions?limit=100';
+                if (search) {
+                    url += `&search=${encodeURIComponent(search)}`;
+                }
+                const response = await fetch(url);
+                sessions = await response.json();
+                renderSessionsList();
+            } catch (error) {
+                console.error("Error fetching sessions:", error);
+            }
+        }
+
+        // Render sessions in sidebar
+        function renderSessionsList() {
+            const container = document.getElementById('sessions-list');
+            container.innerHTML = '';
+
+            if (sessions.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: var(--text-muted); padding: 40px 10px; font-size: 14px;">
+                        No recorded chats.
+                    </div>
+                `;
+                return;
+            }
+
+            sessions.forEach(sess => {
+                const card = document.createElement('div');
+                card.className = `session-card ${activeSession && activeSession.uuid === sess.uuid ? 'active' : ''}`;
+                card.onclick = () => selectSession(sess.uuid);
+
+                // Tool class/name
+                const cmdBase = sess.command.split(' ')[0].split('/').pop().toLowerCase();
+                let toolClass = 'cli';
+                if (cmdBase.includes('claude')) toolClass = 'claude';
+                else if (cmdBase.includes('gemini')) toolClass = 'gemini';
+                else if (cmdBase.includes('agy') || cmdBase.includes('antigravity')) toolClass = 'agy';
+
+                // Format date
+                const date = new Date(sess.start_time);
+                const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+                // Format duration
+                const dur = sess.duration_seconds;
+                let durStr = 'N/A';
+                if (dur !== null) {
+                    if (dur < 60) {
+                        durStr = `${Math.round(dur)}s`;
+                    } else {
+                        durStr = `${Math.floor(dur / 60)}m ${Math.round(dur % 60)}s`;
+                    }
+                }
+
+                card.innerHTML = `
+                    <div class="session-card-header">
+                        <span class="session-tool-badge ${toolClass}">${cmdBase}</span>
+                        <span class="session-date">${dateStr}</span>
+                    </div>
+                    <div class="session-title" title="${sess.title}">${sess.title}</div>
+                    <div class="session-card-footer">
+                        <div class="session-duration">
+                            <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                            <span>${durStr}</span>
+                        </div>
+                        <div>
+                            <span class="status-dot ${sess.status}"></span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // Search trigger
+        let searchTimeout;
+        function handleSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const query = document.getElementById('search-bar').value;
+                fetchSessions(query);
+            }, 300);
+        }
+
+        // Load a specific session
+        async function selectSession(uuid) {
+            // Stop any active replay
+            stopReplay();
+
+            try {
+                // Fetch details
+                const response = await fetch(`/api/sessions/${uuid}`);
+                activeSession = await response.json();
+
+                // Highlight card in sidebar
+                document.querySelectorAll('.session-card').forEach(el => el.classList.remove('active'));
+                fetchSessionsListStateUpdate();
+
+                // Update detail pane
+                document.getElementById('empty-state').style.display = 'none';
+                document.getElementById('detail-header').style.display = 'flex';
+                
+                document.getElementById('sess-title').textContent = activeSession.title;
+                document.getElementById('sess-cmd').textContent = activeSession.command;
+                
+                // Format date
+                const date = new Date(activeSession.start_time);
+                document.getElementById('sess-date').textContent = date.toLocaleString();
+                
+                // Format duration
+                const dur = activeSession.duration_seconds;
+                let durStr = 'N/A';
+                if (dur !== null) {
+                    if (dur < 60) durStr = `${dur.toFixed(1)}s`;
+                    else durStr = `${Math.floor(dur / 60)}m ${Math.round(dur % 60)}s`;
+                }
+                document.getElementById('sess-duration').textContent = durStr;
+
+                // Status
+                const dot = document.getElementById('sess-status-dot');
+                dot.className = `status-dot ${activeSession.status}`;
+                document.getElementById('sess-status-text').textContent = activeSession.status.replace(/_/g, ' ');
+
+                // Title of terminal tab
+                document.getElementById('term-title').textContent = `${activeSession.command.split(' ')[0].split('/').pop()}@session`;
+
+                // Fetch events
+                const eventsResp = await fetch(`/api/sessions/${uuid}/events`);
+                activeEvents = await eventsResp.json();
+
+                // Render based on current view mode
+                renderContent();
+
+            } catch (error) {
+                console.error("Error loading session:", error);
+            }
+        }
+
+        // Just highlights without full re-fetching
+        function fetchSessionsListStateUpdate() {
+            const cards = document.querySelectorAll('.session-card');
+            sessions.forEach((sess, idx) => {
+                if (cards[idx]) {
+                    if (activeSession && activeSession.uuid === sess.uuid) {
+                        cards[idx].classList.add('active');
+                    } else {
+                        cards[idx].classList.remove('active');
+                    }
+                }
+            });
+        }
+
+        // Set View mode: Clean or Terminal
+        function setViewMode(mode) {
+            stopReplay();
+            viewMode = mode;
+            
+            document.getElementById('tab-clean').classList.toggle('active', mode === 'clean');
+            document.getElementById('tab-terminal').classList.toggle('active', mode === 'terminal');
+            
+            renderContent();
+        }
+
+        // Render current view
+        function renderContent() {
+            const mdPane = document.getElementById('markdown-pane');
+            const termPane = document.getElementById('terminal-pane');
+
+            if (viewMode === 'clean') {
+                mdPane.style.display = 'block';
+                termPane.style.display = 'none';
+
+                if (activeSession && activeSession.clean_text) {
+                    // Check if it's markdown, parse if so
+                    const txt = activeSession.clean_text;
+                    mdPane.innerHTML = marked.parse(txt);
+                } else {
+                    mdPane.innerHTML = `<p style="color: var(--text-muted); text-align: center; padding-top: 40px;">No conversational markdown to display.</p>`;
+                }
+            } else {
+                mdPane.style.display = 'none';
+                termPane.style.display = 'block';
+                
+                // Compile full raw ANSI logs to HTML
+                renderTerminalFull();
+            }
+        }
+
+        // Render fully compiled terminal output
+        function renderTerminalFull() {
+            const body = document.getElementById('terminal-body');
+            body.innerHTML = '';
+            
+            const au = new AnsiUp();
+            let fullRawHtml = '';
+
+            activeEvents.forEach(ev => {
+                if (ev.type === 'output') {
+                    fullRawHtml += au.ansi_to_html(ev.text);
+                }
+            });
+
+            body.innerHTML = fullRawHtml;
+            body.scrollTop = body.scrollHeight;
+        }
+
+        // Interactive Live Replay Simulation
+        function toggleReplay() {
+            if (isReplaying) {
+                stopReplay();
+            } else {
+                startReplay();
+            }
+        }
+
+        function startReplay() {
+            if (activeEvents.length === 0) return;
+            isReplaying = true;
+
+            const trigger = document.getElementById('replay-trigger');
+            trigger.innerHTML = `<i data-lucide="square" style="width: 13px; height: 13px;"></i> Stop Replay`;
+            trigger.classList.add('active');
+            lucide.createIcons();
+
+            const body = document.getElementById('terminal-body');
+            body.innerHTML = '';
+
+            const au = new AnsiUp();
+            const outputEvents = activeEvents.filter(ev => ev.type === 'output');
+            
+            if (outputEvents.length === 0) {
+                body.innerHTML = 'No terminal output events to replay.';
+                stopReplay();
+                return;
+            }
+
+            let eventIdx = 0;
+            let lastEventTime = outputEvents[0].time;
+            const speedMultiplier = parseFloat(document.getElementById('replay-speed').value);
+
+            body.innerHTML = au.ansi_to_html(outputEvents[0].text);
+
+            function playNext() {
+                if (!isReplaying) return;
+                eventIdx++;
+                if (eventIdx >= outputEvents.length) {
+                    stopReplay();
+                    return;
+                }
+
+                const currEvent = outputEvents[eventIdx];
+                let delay = (currEvent.time - lastEventTime) * 1000 / speedMultiplier;
+                
+                // Cap delays to keep replay fast and interactive
+                if (delay > 2000) delay = 500;
+                if (delay < 0) delay = 0;
+
+                lastEventTime = currEvent.time;
+
+                replayTimer = setTimeout(() => {
+                    body.innerHTML += au.ansi_to_html(currEvent.text);
+                    body.scrollTop = body.scrollHeight;
+                    playNext();
+                }, delay);
+            }
+
+            playNext();
+        }
+
+        function stopReplay() {
+            isReplaying = false;
+            if (replayTimer) {
+                clearTimeout(replayTimer);
+                replayTimer = null;
+            }
+            const trigger = document.getElementById('replay-trigger');
+            if (trigger) {
+                trigger.innerHTML = `<i data-lucide="play" style="width: 13px; height: 13px;"></i> Replay Live`;
+                trigger.classList.remove('active');
+                lucide.createIcons();
+            }
+        }
+
+        // Delete recorded session
+        async function confirmDelete() {
+            if (!activeSession) return;
+            const confirmed = confirm(`Are you sure you want to delete session:\n"${activeSession.title}"?`);
+            if (!confirmed) return;
+
+            try {
+                const response = await fetch(`/api/sessions/${activeSession.uuid}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) {
+                    activeSession = null;
+                    document.getElementById('detail-header').style.display = 'none';
+                    document.getElementById('markdown-pane').style.display = 'none';
+                    document.getElementById('terminal-pane').style.display = 'none';
+                    document.getElementById('empty-state').style.display = 'flex';
+                    fetchSessions();
+                } else {
+                    alert("Failed to delete session.");
+                }
+            } catch (error) {
+                console.error("Error deleting session:", error);
+            }
+        }
+
+        // Copy command line to clipboard
+        function copyCommand() {
+            if (!activeSession) return;
+            navigator.clipboard.writeText(activeSession.command);
+            const btn = document.querySelector('.copy-btn');
+            btn.innerHTML = `<i data-lucide="check" style="width: 13px; height: 13px; color: var(--color-emerald)"></i>`;
+            lucide.createIcons();
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="copy" style="width: 13px; height: 13px;"></i>`;
+                lucide.createIcons();
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
